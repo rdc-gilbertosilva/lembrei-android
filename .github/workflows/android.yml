@@ -23,7 +23,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Restore stable debug signing key
+        run: |
+          echo "${{ secrets.LEMBREI_DEBUG_KEYSTORE_BASE64 }}" | base64 --decode > app/lembrei-debug.keystore
+      - name: Build signed debug APK
         run: gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
