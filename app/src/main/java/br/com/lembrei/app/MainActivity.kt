@@ -144,7 +144,8 @@ private fun LembreiApp() {
         "Concluídas" -> tasks.filter { it.done }
         else -> tasks.filter { !it.done }
     }
-    fun save(next: List<ReminderTask>) { tasks = next; saveTasks(context,next) }
+    fun save(next: List<ReminderTask>) { tasks = next; saveTasks(context,next); NotificationHelper.syncReminders(context,next) }
+    LaunchedEffect(Unit) { NotificationHelper.syncReminders(context, tasks) }
     val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!spoken.isNullOrBlank()) { input = spoken; draft = parseTask(spoken) }
