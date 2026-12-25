@@ -261,8 +261,8 @@ private fun parseTask(raw:String):ParsedTask {
     val cal=Calendar.getInstance()
     var due:Long?=null
     when {
-        lower.contains("amanhã")->cal.add(Calendar.DAY_OF_YEAR,1)
         lower.contains("depois de amanhã")->cal.add(Calendar.DAY_OF_YEAR,2)
+        lower.contains("amanhã")->cal.add(Calendar.DAY_OF_YEAR,1)
         lower.contains("hoje")->Unit
         else->{
             val date=Regex("(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?").find(lower)
