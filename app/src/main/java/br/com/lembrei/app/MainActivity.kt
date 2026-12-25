@@ -36,6 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
@@ -45,10 +49,13 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val Ink = Color(0xFF172033)
-private val Blue = Color(0xFF315BE8)
-private val Canvas = Color(0xFFF5F6FA)
-private val Muted = Color(0xFF68738A)
+private val InterFamily = FontFamily(Font(R.font.inter))
+private data class LembreiPalette(val ink: Color, val primary: Color, val canvas: Color, val muted: Color, val card: Color, val soft: Color, val onAccent: Color)
+private val LocalLembreiPalette = compositionLocalOf { LembreiPalette(Color(0xFF1F1130), Color(0xFF4A0D7A), Color(0xFFF4F1FF), Color(0xFF766B82), Color.White, Color(0xFFEDE5FA), Color(0xFF1F1130)) }
+private val Ink: Color @Composable get() = LocalLembreiPalette.current.ink
+private val Blue: Color @Composable get() = LocalLembreiPalette.current.primary
+private val Canvas: Color @Composable get() = LocalLembreiPalette.current.canvas
+private val Muted: Color @Composable get() = LocalLembreiPalette.current.muted
 
 enum class TaskCategory(val label: String, val emoji: String) {
     GENERAL("Geral", "📌"), SHOPPING("Compras", "🛒"), PHARMACY("Farmácia", "💊"),
@@ -118,20 +125,27 @@ private fun LembreiApp() {
         if (!spoken.isNullOrBlank()) { input = spoken; draft = parseTask(spoken) }
     }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary=Blue, background=Canvas, surface=Color.White)) {
+    val dark = isSystemInDarkTheme()
+    val palette = if (dark) LembreiPalette(Color(0xFFF8F5FF), Color(0xFFC8FF57), Color(0xFF160D20), Color(0xFFC8BDD4), Color(0xFF251632), Color(0xFF352044), Color(0xFF1F1130))
+    else LembreiPalette(Color(0xFF1F1130), Color(0xFF4A0D7A), Color(0xFFF4F1FF), Color(0xFF766B82), Color.White, Color(0xFFEDE5FA), Color(0xFF1F1130))
+    MaterialTheme(
+        colorScheme = if (dark) darkColorScheme(primary=palette.primary, background=palette.canvas, surface=palette.card, onPrimary=palette.onAccent, onSurface=palette.ink) else lightColorScheme(primary=palette.primary, background=palette.canvas, surface=palette.card, onPrimary=palette.onAccent, onSurface=palette.ink),
+        typography = Typography(defaultFontFamily = InterFamily)
+    ) {
+      CompositionLocalProvider(LocalLembreiPalette provides palette) {
         Scaffold(containerColor=Canvas, topBar={
             TopAppBar(title={ Column {
-                Text("Lembrei",fontWeight=FontWeight.Bold,color=Ink)
+                Text("Lembrei",fontWeight=FontWeight.Medium,color=Ink)
                 Text("Seu dia, mais leve.",style=MaterialTheme.typography.labelMedium,color=Muted)
             } },colors=TopAppBarDefaults.topAppBarColors(containerColor=Canvas))
         }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=18.dp)) {
-                Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFE9EEFF))) {
+                Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=LocalLembreiPalette.current.soft)) {
                     Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Não deixe para depois",fontWeight=FontWeight.Bold,color=Ink)
                             Spacer(Modifier.height(4.dp))
-                            Text("Fale ou escreva. Eu organizo com você.",style=MaterialTheme.typography.bodySmall,color=Color(0xFF58627A))
+                            Text("Fale ou escreva. Eu organizo com você.",style=MaterialTheme.typography.bodySmall,color=Muted)
                         }
                         Icon(Icons.Default.Place,null,tint=Blue,modifier=Modifier.size(30.dp))
                     }
@@ -181,14 +195,14 @@ private fun LembreiApp() {
                 if(visible.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f),contentAlignment=Alignment.Center){Text("Tudo em dia por aqui.",color=Muted)}
                 else LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=24.dp)) {
                     items(visible,key={it.id}) { task ->
-                        Card(shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Card(shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=LocalLembreiPalette.current.card)) {
                             Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-                                IconButton(onClick={save(tasks.map{if(it.id==task.id)it.copy(done=!it.done) else it})},modifier=Modifier.size(40.dp).background(if(task.done)Blue else Canvas,CircleShape)) {
-                                    Icon(Icons.Default.Check,"Concluir",tint=if(task.done)Color.White else Blue)
+                                IconButton(onClick={save(tasks.map{if(it.id==task.id)it.copy(done=!it.done) else it})},modifier=Modifier.size(40.dp).background(if(task.done)Blue else LocalLembreiPalette.current.soft,CircleShape)) {
+                                    Icon(Icons.Default.Check,"Concluir",tint=if(task.done)LocalLembreiPalette.current.onAccent else Blue)
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(task.title,fontWeight=FontWeight.SemiBold,color=Ink)
+                                    Text(task.title,fontWeight=FontWeight.Medium,color=Ink)
                                     Text("${task.category.emoji} ${task.category.label}  •  ${task.priority.label}" + (task.dueAt?.let{"  •  ${formatDate(it)}"} ?: "") + if(task.isShoppingItem)"  •  Item" else "",style=MaterialTheme.typography.labelSmall,color=Muted)
                                     if(task.place.isNotBlank()) Text("📍 ${task.place}",style=MaterialTheme.typography.labelSmall,color=Muted)
                                 }
@@ -200,6 +214,7 @@ private fun LembreiApp() {
                 }
             }
         }
+      }
     }
 }
 
