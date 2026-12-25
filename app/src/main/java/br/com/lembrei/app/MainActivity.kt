@@ -50,6 +50,25 @@ import java.util.Date
 import java.util.Locale
 
 private val InterFamily = FontFamily(Font(R.font.inter))
+private val LembreiTypography = Typography().let { t ->
+    t.copy(
+        displayLarge=t.displayLarge.copy(fontFamily=InterFamily),
+        displayMedium=t.displayMedium.copy(fontFamily=InterFamily),
+        displaySmall=t.displaySmall.copy(fontFamily=InterFamily),
+        headlineLarge=t.headlineLarge.copy(fontFamily=InterFamily),
+        headlineMedium=t.headlineMedium.copy(fontFamily=InterFamily),
+        headlineSmall=t.headlineSmall.copy(fontFamily=InterFamily),
+        titleLarge=t.titleLarge.copy(fontFamily=InterFamily),
+        titleMedium=t.titleMedium.copy(fontFamily=InterFamily),
+        titleSmall=t.titleSmall.copy(fontFamily=InterFamily),
+        bodyLarge=t.bodyLarge.copy(fontFamily=InterFamily),
+        bodyMedium=t.bodyMedium.copy(fontFamily=InterFamily),
+        bodySmall=t.bodySmall.copy(fontFamily=InterFamily),
+        labelLarge=t.labelLarge.copy(fontFamily=InterFamily),
+        labelMedium=t.labelMedium.copy(fontFamily=InterFamily),
+        labelSmall=t.labelSmall.copy(fontFamily=InterFamily)
+    )
+}
 private data class LembreiPalette(val ink: Color, val primary: Color, val canvas: Color, val muted: Color, val card: Color, val soft: Color, val onAccent: Color)
 private val LocalLembreiPalette = compositionLocalOf { LembreiPalette(Color(0xFF1F1130), Color(0xFF4A0D7A), Color(0xFFF4F1FF), Color(0xFF766B82), Color.White, Color(0xFFEDE5FA), Color(0xFF1F1130)) }
 private val Ink: Color @Composable get() = LocalLembreiPalette.current.ink
@@ -130,7 +149,7 @@ private fun LembreiApp() {
     else LembreiPalette(Color(0xFF1F1130), Color(0xFF4A0D7A), Color(0xFFF4F1FF), Color(0xFF766B82), Color.White, Color(0xFFEDE5FA), Color(0xFF1F1130))
     MaterialTheme(
         colorScheme = if (dark) darkColorScheme(primary=palette.primary, background=palette.canvas, surface=palette.card, onPrimary=palette.onAccent, onSurface=palette.ink) else lightColorScheme(primary=palette.primary, background=palette.canvas, surface=palette.card, onPrimary=palette.onAccent, onSurface=palette.ink),
-        typography = Typography(defaultFontFamily = InterFamily)
+        typography = LembreiTypography
     ) {
       CompositionLocalProvider(LocalLembreiPalette provides palette) {
         Scaffold(containerColor=Canvas, topBar={
