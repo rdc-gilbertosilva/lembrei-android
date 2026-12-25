@@ -33,7 +33,7 @@ jobs:
       - name: Download Google Inter font
         run: |
           mkdir -p app/src/main/res/font
-          curl -L --fail --silent --show-error "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf" -o app/src/main/res/font/inter.ttf
+          curl -L --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf" -o app/src/main/res/font/inter.ttf
       - name: Build signed debug APK
         run: gradle assembleDebug
       - name: Upload APK
