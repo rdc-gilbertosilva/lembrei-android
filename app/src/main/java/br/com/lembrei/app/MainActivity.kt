@@ -148,7 +148,7 @@ private fun LembreiApp() {
     val palette = if (dark) LembreiPalette(Color(0xFFF8F5FF), Color(0xFFC8FF57), Color(0xFF160D20), Color(0xFFC8BDD4), Color(0xFF251632), Color(0xFF352044), Color(0xFF1F1130))
     else LembreiPalette(Color(0xFF1F1130), Color(0xFF4A0D7A), Color(0xFFF4F1FF), Color(0xFF766B82), Color.White, Color(0xFFEDE5FA), Color(0xFF1F1130))
     MaterialTheme(
-        colorScheme = if (dark) darkColorScheme(primary=palette.primary, background=palette.canvas, surface=palette.card, onPrimary=palette.onAccent, onSurface=palette.ink) else lightColorScheme(primary=palette.primary, background=palette.canvas, surface=palette.card, onPrimary=palette.onAccent, onSurface=palette.ink),
+        colorScheme = if (dark) darkColorScheme(primary=palette.primary, onPrimary=palette.onAccent, background=palette.canvas, surface=palette.card, onSurface=palette.ink, secondary=palette.primary, onSecondary=palette.onAccent, secondaryContainer=palette.soft, onSecondaryContainer=palette.ink, surfaceVariant=palette.soft, onSurfaceVariant=palette.muted, outline=palette.muted) else lightColorScheme(primary=palette.primary, onPrimary=palette.onAccent, background=palette.canvas, surface=palette.card, onSurface=palette.ink, secondary=palette.primary, onSecondary=Color.White, secondaryContainer=palette.soft, onSecondaryContainer=palette.ink, surfaceVariant=palette.soft, onSurfaceVariant=palette.muted, outline=palette.muted),
         typography = LembreiTypography
     ) {
       CompositionLocalProvider(LocalLembreiPalette provides palette) {
@@ -241,7 +241,7 @@ private fun LembreiApp() {
 private fun DraftReview(d:ParsedTask,onUpdate:(ParsedTask)->Unit,onCancel:()->Unit,onSave:()->Unit) {
     var showDate by remember { mutableStateOf(false) }
     val context=androidx.compose.ui.platform.LocalContext.current
-    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(2.dp)) {
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=LocalLembreiPalette.current.card),elevation=CardDefaults.cardElevation(2.dp)) {
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text("Confira antes de salvar",fontWeight=FontWeight.Bold,color=Ink,modifier=Modifier.weight(1f))
