@@ -189,12 +189,14 @@ private fun LembreiApp() {
                     }
                 )
                 if(draft!=null) {
-                    DraftReview(draft!!, onUpdate={draft=it}, onCancel={draft=null}, onSave={
-                        val d=draft!!
-                        val newTask=ReminderTask(editingId ?: System.currentTimeMillis(),d.title,d.category,d.priority,d.dueAt,d.recurrence,d.place,d.isShoppingItem,false)
-                        save(if(editingId==null) tasks+newTask else tasks.map { if(it.id==editingId) newTask else it })
-                        input="";draft=null;editingId=null
-                    })
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        DraftReview(draft!!, modifier=Modifier.heightIn(max=maxHeight * 0.62f), onUpdate={draft=it}, onCancel={draft=null}, onSave={
+                            val d=draft!!
+                            val newTask=ReminderTask(editingId ?: System.currentTimeMillis(),d.title,d.category,d.priority,d.dueAt,d.recurrence,d.place,d.isShoppingItem,false)
+                            save(if(editingId==null) tasks+newTask else tasks.map { if(it.id==editingId) newTask else it })
+                            input="";draft=null;editingId=null
+                        })
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 ScrollableTabRow(selectedTabIndex=tabs.indexOf(selectedTab),edgePadding=0.dp,containerColor=Canvas,divider={}) {
@@ -238,11 +240,10 @@ private fun LembreiApp() {
 }
 
 @Composable
-private fun DraftReview(d:ParsedTask,onUpdate:(ParsedTask)->Unit,onCancel:()->Unit,onSave:()->Unit) {
-    var showDate by remember { mutableStateOf(false) }
+private fun DraftReview(d:ParsedTask, modifier:Modifier=Modifier, onUpdate:(ParsedTask)->Unit,onCancel:()->Unit,onSave:()->Unit) {
     val context=androidx.compose.ui.platform.LocalContext.current
-    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=LocalLembreiPalette.current.card),elevation=CardDefaults.cardElevation(2.dp)) {
-        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+    Card(modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=LocalLembreiPalette.current.card),elevation=CardDefaults.cardElevation(2.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text("Confira antes de salvar",fontWeight=FontWeight.Bold,color=Ink,modifier=Modifier.weight(1f))
                 IconButton(onClick=onCancel){Icon(Icons.Default.Close,"Cancelar")}
@@ -250,10 +251,10 @@ private fun DraftReview(d:ParsedTask,onUpdate:(ParsedTask)->Unit,onCancel:()->Un
             OutlinedTextField(value=d.title,onValueChange={onUpdate(d.copy(title=it))},modifier=Modifier.fillMaxWidth(),label={Text("Tarefa ou item")})
             Text("Categoria",style=MaterialTheme.typography.labelLarge,color=Muted)
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                TaskCategory.values().forEach { c -> FilterChip(selected=d.category==c,onClick={onUpdate(d.copy(category=c))},label={Text(c.label)}) }
+                TaskCategory.values().forEach { c -> FilterChip(selected=d.category==c,onClick={onUpdate(d.copy(category=c))},label={Text(c.label)}, colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFFC8FF57), selectedLabelColor=Color(0xFF1F1130), selectedLeadingIconColor=Color(0xFF1F1130), containerColor=LocalLembreiPalette.current.soft, labelColor=LocalLembreiPalette.current.ink)) }
             }
             Text("Prioridade",style=MaterialTheme.typography.labelLarge,color=Muted)
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { TaskPriority.values().forEach{p->FilterChip(selected=d.priority==p,onClick={onUpdate(d.copy(priority=p))},label={Text(p.label)})} }
+            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { TaskPriority.values().forEach{p->FilterChip(selected=d.priority==p,onClick={onUpdate(d.copy(priority=p))},label={Text(p.label)}, colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFFC8FF57), selectedLabelColor=Color(0xFF1F1130), containerColor=LocalLembreiPalette.current.soft, labelColor=LocalLembreiPalette.current.ink))} }
             Row(verticalAlignment=Alignment.CenterVertically) {
                 AssistChip(onClick={
                     val now=Calendar.getInstance()
@@ -265,7 +266,7 @@ private fun DraftReview(d:ParsedTask,onUpdate:(ParsedTask)->Unit,onCancel:()->Un
                 if(d.dueAt!=null) TextButton(onClick={onUpdate(d.copy(dueAt=null))}){Text("Remover")}
             }
             Text("Repetição",style=MaterialTheme.typography.labelLarge,color=Muted)
-            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) { Recurrence.values().forEach{r->FilterChip(selected=d.recurrence==r,onClick={onUpdate(d.copy(recurrence=r))},label={Text(r.label)})} }
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) { Recurrence.values().forEach{r->FilterChip(selected=d.recurrence==r,onClick={onUpdate(d.copy(recurrence=r))},label={Text(r.label)}, colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFFC8FF57), selectedLabelColor=Color(0xFF1F1130), containerColor=LocalLembreiPalette.current.soft, labelColor=LocalLembreiPalette.current.ink))} }
             OutlinedTextField(value=d.place,onValueChange={onUpdate(d.copy(place=it))},modifier=Modifier.fillMaxWidth(),label={Text("Local (opcional)")},singleLine=true)
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Checkbox(checked=d.isShoppingItem,onCheckedChange={onUpdate(d.copy(isShoppingItem=it))})
