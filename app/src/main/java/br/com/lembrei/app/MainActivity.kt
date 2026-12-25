@@ -3,6 +3,9 @@ package br.com.lembrei.app
 import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.app.AlarmManager
+import android.provider.Settings
+import android.net.Uri
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -129,6 +132,8 @@ private fun LembreiApp() {
     var selectedTab by remember { mutableStateOf("Todas") }
     var draft by remember { mutableStateOf<ParsedTask?>(null) }
     var editingId by remember { mutableStateOf<Long?>(null) }
+    var pendingDeleteId by remember { mutableStateOf<Long?>(null) }
+    var testNotificationResult by remember { mutableStateOf<String?>(null) }
     val tabs = listOf("Todas", "Hoje", "Próximas", "Atrasadas", "Concluídas")
     val today = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY,0); set(Calendar.MINUTE,0); set(Calendar.SECOND,0); set(Calendar.MILLISECOND,0) }.timeInMillis
     val tomorrow = today + 24L*60*60*1000
@@ -191,12 +196,35 @@ private fun LembreiApp() {
                 )
                 if(draft!=null) {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        DraftReview(draft!!, modifier=Modifier.heightIn(max=maxHeight * 0.62f), onUpdate={draft=it}, onCancel={draft=null}, onSave={
+                        DraftReview(draft!!, isEditing=editingId!=null, modifier=Modifier.heightIn(max=maxHeight * 0.62f), onUpdate={draft=it}, onCancel={draft=null}, onSave={
                             val d=draft!!
                             val newTask=ReminderTask(editingId ?: System.currentTimeMillis(),d.title,d.category,d.priority,d.dueAt,d.recurrence,d.place,d.isShoppingItem,false)
                             save(if(editingId==null) tasks+newTask else tasks.map { if(it.id==editingId) newTask else it })
                             input="";draft=null;editingId=null
                         })
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=LocalLembreiPalette.current.card)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Text("Teste de notificações", color=Ink, style=MaterialTheme.typography.titleSmall)
+                        Text("Verifique se o Android permite que o Lembrei envie alertas.", color=Muted, style=MaterialTheme.typography.bodySmall)
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Button(onClick={
+                                val granted = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
+                                if (!granted) testNotificationResult="Permissão de notificações negada. Ative em Configurações do Android > Aplicativos > Lembrei > Notificações."
+                                else { NotificationHelper.showTest(context); testNotificationResult="Solicitação enviada. Veja se a notificação apareceu na barra do Android." }
+                            }) { Text("Enviar teste") }
+                            Spacer(Modifier.width(10.dp))
+                            TextButton(onClick={
+                                if(Build.VERSION.SDK_INT>=31) {
+                                    val am=context.getSystemService(AlarmManager::class.java)
+                                    if(!am.canScheduleExactAlarms()) context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:"+context.packageName)))
+                                    else testNotificationResult="Alarmes exatos já estão permitidos."
+                                } else testNotificationResult="Este Android não exige acesso especial para alarmes exatos."
+                            }) { Text("Ver acesso a alarmes") }
+                        }
+                        testNotificationResult?.let { Text(it, color=Muted, style=MaterialTheme.typography.bodySmall) }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -229,20 +257,24 @@ private fun LembreiApp() {
                                     if(task.place.isNotBlank()) Text("📍 ${task.place}",style=MaterialTheme.typography.labelSmall,color=Muted)
                                 }
                                 IconButton(onClick={editingId=task.id;input=task.title;draft=ParsedTask(task.title,task.category,task.priority,task.dueAt,task.recurrence,task.isShoppingItem,task.place)}) { Icon(Icons.Default.Edit,"Editar",tint=Blue) }
-                                IconButton(onClick={save(tasks.filterNot{it.id==task.id})}) { Icon(Icons.Default.Delete,"Excluir",tint=Muted) }
+                                IconButton(onClick={pendingDeleteId=task.id}) { Icon(Icons.Default.Delete,"Excluir",tint=Muted) }
                             }
                         }
                     }
                 }
             }
         }
+        if(pendingDeleteId!=null) {
+            AlertDialog(onDismissRequest={pendingDeleteId=null}, title={Text("Excluir tarefa?")}, text={Text("Esta ação não poderá ser desfeita.")}, confirmButton={TextButton(onClick={val id=pendingDeleteId;save(tasks.filterNot{it.id==id});pendingDeleteId=null}){Text("Excluir",color=Color(0xFFB3261E))}}, dismissButton={TextButton(onClick={pendingDeleteId=null}){Text("Cancelar")}})
+        }
       }
     }
 }
 
 @Composable
-private fun DraftReview(d:ParsedTask, modifier:Modifier=Modifier, onUpdate:(ParsedTask)->Unit,onCancel:()->Unit,onSave:()->Unit) {
+private fun DraftReview(d:ParsedTask, isEditing:Boolean=false, modifier:Modifier=Modifier, onUpdate:(ParsedTask)->Unit,onCancel:()->Unit,onSave:()->Unit) {
     val context=androidx.compose.ui.platform.LocalContext.current
+    var confirmSave by remember { mutableStateOf(false) }
     Card(modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=LocalLembreiPalette.current.card),elevation=CardDefaults.cardElevation(2.dp)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -273,7 +305,8 @@ private fun DraftReview(d:ParsedTask, modifier:Modifier=Modifier, onUpdate:(Pars
                 Checkbox(checked=d.isShoppingItem,onCheckedChange={onUpdate(d.copy(isShoppingItem=it))})
                 Text("É um item de lista de compras")
             }
-            Button(onClick=onSave,modifier=Modifier.fillMaxWidth(),enabled=d.title.isNotBlank(),shape=RoundedCornerShape(12.dp)){Text("Salvar tarefa")}
+            Button(onClick={if(isEditing) confirmSave=true else onSave()},modifier=Modifier.fillMaxWidth(),enabled=d.title.isNotBlank(),shape=RoundedCornerShape(12.dp)){Text(if(isEditing)"Salvar edição" else "Salvar tarefa")}
+            if(confirmSave) AlertDialog(onDismissRequest={confirmSave=false}, title={Text("Salvar alterações?")}, text={Text("Deseja realmente atualizar esta tarefa?")}, confirmButton={TextButton(onClick={confirmSave=false;onSave()}){Text("Salvar")}}, dismissButton={TextButton(onClick={confirmSave=false}){Text("Continuar editando")}})
         }
     }
 }
